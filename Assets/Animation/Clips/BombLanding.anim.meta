@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 376d9eadc25804c32a9162454f4f508c
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Clips/BombLanding.anim
+  uploadId: 156911

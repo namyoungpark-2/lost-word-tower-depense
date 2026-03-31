@@ -103,23 +103,23 @@ namespace RandomTD.Core
         public bool autoSummon;
         public float autoSummonTimer;
 
-        public List<EnemyInstance> enemies = new();
-        public List<ProjectileInstance> projectiles = new();
-        public List<ChainInstance> chains = new();
-        public List<FloatText> floats = new();
-        public List<ImpactEffect> impacts = new();
-        public List<TowerAttackFrame> towerAttackFrames = new();
+        public List<EnemyInstance> enemies = new List<EnemyInstance>();
+        public List<ProjectileInstance> projectiles = new List<ProjectileInstance>();
+        public List<ChainInstance> chains = new List<ChainInstance>();
+        public List<FloatText> floats = new List<FloatText>();
+        public List<ImpactEffect> impacts = new List<ImpactEffect>();
+        public List<TowerAttackFrame> towerAttackFrames = new List<TowerAttackFrame>();
 
         public int lastEnemyId;
         public int lastGenId;
-        public HashSet<string> discovered = new();
-        public List<string> logs = new();
+        public HashSet<string> discovered = new HashSet<string>();
+        public List<string> logs = new List<string>();
 
         public bool paused, gameOver;
         public string victoryText = "";
         public string phase = "prepare"; // prepare, battle, ended
         public float countdown = 5f;
-        public List<SpawnSpec> spawnQueue = new();
+        public List<SpawnSpec> spawnQueue = new List<SpawnSpec>();
         public float spawnTimer;
 
         public BuffData[] buffs;

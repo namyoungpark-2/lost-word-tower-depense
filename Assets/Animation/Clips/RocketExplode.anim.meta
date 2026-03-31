@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: ae5ede82ebdd547ac8e7eb6fef4b626b
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Clips/RocketExplode.anim
+  uploadId: 156911

@@ -34,6 +34,18 @@ namespace RandomTD.Managers
 
         void Start()
         {
+            if (battlefieldRenderer == null)
+                battlefieldRenderer = FindAnyObjectByType<BattlefieldRenderer>();
+            if (uiManager == null)
+                uiManager = FindAnyObjectByType<UIManager>();
+            if (effectsManager == null)
+                effectsManager = FindAnyObjectByType<EffectsManager>();
+
+            if (uiManager == null || battlefieldRenderer == null || effectsManager == null)
+            {
+                Debug.LogError("[GameManager] Could not find BattlefieldRenderer, UIManager, or EffectsManager in scene.");
+                return;
+            }
             ShowTitle();
         }
 
@@ -42,32 +54,44 @@ namespace RandomTD.Managers
             if (_screen != ScreenState.Game || _state == null) return;
             if (_state.paused || _state.gameOver) return;
 
-            float dt = Mathf.Min(0.033f, Time.deltaTime);
-            GameEngine.UpdateGame(_state, dt);
-            RefreshSnapshot();
+            try
+            {
+                float dt = Mathf.Min(0.033f, Time.deltaTime);
+                GameEngine.UpdateGame(_state, dt);
+                RefreshSnapshot();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[GameManager] Update error: {e}");
+            }
         }
 
         // ─── Screen Management ───────────────────────────────────────────────────
         public void ShowTitle()
         {
             _screen = ScreenState.Title;
-            uiManager.ShowTitleScreen();
-            battlefieldRenderer.gameObject.SetActive(false);
+            if (uiManager) uiManager.ShowTitleScreen();
+            if (battlefieldRenderer) battlefieldRenderer.gameObject.SetActive(false);
         }
 
         public void StartGame(string difficulty)
         {
             _selectedDifficulty = difficulty;
             _state = GameEngine.InitializeGame(difficulty);
-            RefreshSnapshot();
+
+            // 먼저 화면 전환 & 활성화, 그 다음 렌더링
             _screen = ScreenState.Game;
-            uiManager.ShowGameScreen();
-            battlefieldRenderer.gameObject.SetActive(true);
+            if (battlefieldRenderer) battlefieldRenderer.gameObject.SetActive(true);
+            if (uiManager) uiManager.ShowGameScreen();
+            RefreshSnapshot();
         }
 
         public void RestartGame()
         {
             _state = GameEngine.InitializeGame(_selectedDifficulty);
+            _screen = ScreenState.Game;
+            if (battlefieldRenderer) battlefieldRenderer.gameObject.SetActive(true);
+            if (uiManager) uiManager.ShowGameScreen();
             RefreshSnapshot();
         }
 
@@ -144,9 +168,9 @@ namespace RandomTD.Managers
         void RefreshSnapshot()
         {
             _snapshot = GameEngine.SnapshotGame(_state);
-            battlefieldRenderer.Render(_snapshot);
-            effectsManager.UpdateEffects(_snapshot);
-            uiManager.UpdateGameUI(_snapshot);
+            if (battlefieldRenderer) battlefieldRenderer.Render(_snapshot);
+            if (effectsManager) effectsManager.UpdateEffects(_snapshot);
+            if (uiManager) uiManager.UpdateGameUI(_snapshot);
         }
     }
 }

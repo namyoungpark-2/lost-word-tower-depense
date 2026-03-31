@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: b885779797d314b139d46e61cb01dda1
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Controllers/riverSplash.controller
+  uploadId: 156911

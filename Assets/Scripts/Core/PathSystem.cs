@@ -37,7 +37,7 @@ namespace RandomTD.Core
                 }
                 rem -= _segLens[i];
             }
-            var last = wp[^1];
+            var last = wp[wp.Length - 1];
             return (last.x, last.y, _segLens.Length - 1);
         }
     }

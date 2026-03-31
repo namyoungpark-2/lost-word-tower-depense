@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: dd8ac01d2a75743e4917f3b94089a47f
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Clips/swanFly.anim
+  uploadId: 156911

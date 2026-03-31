@@ -16,7 +16,7 @@ namespace RandomTD.Core
         // ─── State Factory ───────────────────────────────────────────────────────
         public static GameState CreateEmptyState(string difficulty = "normal")
         {
-            var diff = GameData.DIFFICULTIES.GetValueOrDefault(difficulty, GameData.DIFFICULTIES["normal"]);
+            var diff = GameData.DictGet(GameData.DIFFICULTIES, difficulty, GameData.DIFFICULTIES["normal"]);
             int slotCount = GameData.SLOT_POSITIONS.Length;
             var state = new GameState
             {
@@ -45,7 +45,7 @@ namespace RandomTD.Core
             {
                 var t = s.slots[i];
                 if (t == null) continue;
-                var def = GameData.UNIT_DEFS.GetValueOrDefault(t.id);
+                var def = GameData.DictGet(GameData.UNIT_DEFS, t.id);
                 if (def?.aura == null) continue;
                 var origin = GameData.SLOT_POSITIONS[i];
                 for (int j = 0; j < s.slots.Length; j++)
@@ -88,8 +88,8 @@ namespace RandomTD.Core
         public static bool SummonRandomUnit(GameState s, bool free = false, bool silent = false, bool suppressLog = false, bool skipSelect = false)
         {
             var empties = FindEmptySlots(s);
-            if (empties.Count == 0) { if (!silent) s.AddLog("빈 슬롯이 없습니다."); return false; }
-            if (!free && s.gold < GameData.SUMMON_COST) { if (!silent) s.AddLog("골드가 부족합니다."); return false; }
+            if (empties.Count == 0) { if (!silent) s.AddLog("No empty slots."); return false; }
+            if (!free && s.gold < GameData.SUMMON_COST) { if (!silent) s.AddLog("Not enough gold."); return false; }
             if (!free) s.gold -= GameData.SUMMON_COST;
 
             string grade = RollGrade(s.summonProbLevel);
@@ -105,7 +105,7 @@ namespace RandomTD.Core
             var gradeLabel = GameData.GRADES[grade].name;
             var pos = GameData.SLOT_POSITIONS[idx];
             s.AddFloat(pos.x, pos.y - 12, def.name, def.color, 16);
-            if (!suppressLog) s.AddLog($"[{gradeLabel}] {def.name} 소환!");
+            if (!suppressLog) s.AddLog($"[{gradeLabel}] {def.name} summoned!");
             if (!skipSelect) s.selectedIndex = idx;
 
             s.impacts.Add(new ImpactEffect
@@ -123,12 +123,12 @@ namespace RandomTD.Core
         {
             int next = s.summonProbLevel + 1;
             if (next >= GameData.SUMMON_PROB_TABLE.Length)
-            { s.AddLog("소환 확률이 이미 최대입니다."); return false; }
+            { s.AddLog("Summon probability already maxed."); return false; }
             int cost = GameData.SUMMON_PROB_TABLE[next].cost;
-            if (s.gold < cost) { s.AddLog("골드가 부족합니다."); return false; }
+            if (s.gold < cost) { s.AddLog("Not enough gold."); return false; }
             s.gold -= cost;
             s.summonProbLevel = next;
-            s.AddLog($"소환 확률 Lv{next}로 업그레이드!");
+            s.AddLog($"Summon prob upgraded to Lv{next}!");
             return true;
         }
 
@@ -137,9 +137,9 @@ namespace RandomTD.Core
         {
             var tower = s.slots[slotIndex];
             if (tower == null) return false;
-            if (tower.level >= GameData.MAX_UNIT_LEVEL) { s.AddLog("최대 레벨입니다."); return false; }
+            if (tower.level >= GameData.MAX_UNIT_LEVEL) { s.AddLog("Already max level."); return false; }
             int cost = GameData.LEVEL_UP_COSTS[tower.level];
-            if (s.gold < cost) { s.AddLog("골드가 부족합니다."); return false; }
+            if (s.gold < cost) { s.AddLog("Not enough gold."); return false; }
             s.gold -= cost;
             tower.level++;
             var def = GameData.UNIT_DEFS[tower.id];
@@ -153,7 +153,7 @@ namespace RandomTD.Core
         public static bool SellSelectedTower(GameState s)
         {
             if (s.selectedIndex == null || s.slots[s.selectedIndex.Value] == null)
-            { s.AddLog("판매할 유닛을 선택하세요."); return false; }
+            { s.AddLog("Select a unit to sell."); return false; }
             int i = s.selectedIndex.Value;
             var t = s.slots[i];
             var def = GameData.UNIT_DEFS[t.id];
@@ -164,7 +164,7 @@ namespace RandomTD.Core
             s.selectedIndex = null;
             var pos = GameData.SLOT_POSITIONS[i];
             s.AddFloat(pos.x, pos.y - 10, $"+{refund}G", new Color(1f, 0.82f, 0.4f), 18);
-            s.AddLog($"{def.name} 판매 → {refund}G");
+            s.AddLog($"{def.name} sold for {refund}G");
             RecalcAuras(s);
             return true;
         }
@@ -205,7 +205,7 @@ namespace RandomTD.Core
 
             s.AddFloat(pos.x, pos.y - 18, newDef.name, newDef.color, 18);
             string gradeName = GameData.GRADES[nextGrade].name;
-            s.AddLog($"{def.name} x3 합성 → [{gradeName}] {newDef.name}!");
+            s.AddLog($"{def.name} x3 merged → [{gradeName}] {newDef.name}!");
             RecalcAuras(s);
             return true;
         }
@@ -243,10 +243,10 @@ namespace RandomTD.Core
 
         static void SpawnEnemy(GameState s, SpawnSpec spec)
         {
-            var diff = GameData.DIFFICULTIES.GetValueOrDefault(s.difficulty, GameData.DIFFICULTIES["normal"]);
+            var diff = GameData.DictGet(GameData.DIFFICULTIES, s.difficulty, GameData.DIFFICULTIES["normal"]);
             bool isBoss = spec.boss;
             EnemyDef baseDef = isBoss
-                ? GameData.BOSSES.GetValueOrDefault(spec.bossKey ?? "slimeKing", GameData.BOSSES["slimeKing"])
+                ? GameData.DictGet(GameData.BOSSES, spec.bossKey ?? "slimeKing", GameData.BOSSES["slimeKing"])
                 : GameData.ENEMIES[GetEnemyType(s.wave)];
 
             float hpScale = (1 + (s.wave - 1) * (isBoss ? 0.20f : 0.16f)) * diff.enemyHpMult;
@@ -270,7 +270,7 @@ namespace RandomTD.Core
                 boss = isBoss,
             };
             s.enemies.Add(enemy);
-            if (isBoss) s.AddLog($"⚠️ 보스 등장! {enemy.name}");
+            if (isBoss) s.AddLog($"!! Boss: {enemy.name} !!");
         }
 
         // ─── Combat ──────────────────────────────────────────────────────────────
@@ -285,7 +285,7 @@ namespace RandomTD.Core
         {
             if (e.dead) return;
             e.dead = true;
-            var diff = GameData.DIFFICULTIES.GetValueOrDefault(s.difficulty, GameData.DIFFICULTIES["normal"]);
+            var diff = GameData.DictGet(GameData.DIFFICULTIES, s.difficulty, GameData.DIFFICULTIES["normal"]);
             int r = Mathf.RoundToInt(e.reward * diff.goldMult);
             s.gold += r;
             s.kills++;
@@ -307,7 +307,7 @@ namespace RandomTD.Core
             }
 
             s.AddFloat(e.x, e.y - 18, $"+{r}G", new Color(1f, 0.82f, 0.4f), e.boss ? 22 : 16);
-            if (e.boss) s.AddLog($"🏆 {e.name} 처치!");
+            if (e.boss) s.AddLog($"Boss defeated: {e.name}!");
 
             s.impacts.Add(new ImpactEffect
             {
@@ -487,7 +487,7 @@ namespace RandomTD.Core
                 {
                     s.enemies.RemoveAt(i);
                     s.life--;
-                    s.AddFloat(e.x, e.y - 12, "-1 ❤️", new Color(1f, 0.55f, 0.55f), 18);
+                    s.AddFloat(e.x, e.y - 12, "-1 HP", new Color(1f, 0.55f, 0.55f), 18);
                     if (s.life <= 0) { EndGame(s, false); return; }
                 }
             }
@@ -567,7 +567,7 @@ namespace RandomTD.Core
                     s.bossWarning = true;
                     s.bossWarningTimer = 3;
                     if (GameData.WAVE_BOSS_MAP.TryGetValue(s.wave, out string bossKey))
-                        s.AddLog($"⚠️ {GameData.BOSSES[bossKey].name} 접근 중...");
+                        s.AddLog($"!! {GameData.BOSSES[bossKey].name} approaching...");
                 }
 
                 if (s.countdown <= 0)
@@ -576,7 +576,7 @@ namespace RandomTD.Core
                     s.waveKills = 0;
                     s.spawnQueue = BuildWaveQueue(s.wave);
                     s.spawnTimer = 0.6f;
-                    s.AddLog($"웨이브 {s.wave} 시작!");
+                    s.AddLog($"Wave {s.wave} start!");
                 }
             }
             else if (s.phase == "battle")
@@ -593,10 +593,10 @@ namespace RandomTD.Core
                 {
                     int cleared = s.wave;
                     float baseBonus = 25 + cleared * 4;
-                    var diff = GameData.DIFFICULTIES.GetValueOrDefault(s.difficulty, GameData.DIFFICULTIES["normal"]);
+                    var diff = GameData.DictGet(GameData.DIFFICULTIES, s.difficulty, GameData.DIFFICULTIES["normal"]);
                     int bonus = Mathf.RoundToInt(baseBonus * diff.goldMult);
                     s.gold += bonus;
-                    s.AddLog($"웨이브 {cleared} 클리어! +{bonus}G");
+                    s.AddLog($"Wave {cleared} clear! +{bonus}G");
                     s.wave++;
                     if (cleared >= GameData.MAX_WAVE) { EndGame(s, true); return; }
                     s.phase = "prepare";
@@ -640,22 +640,22 @@ namespace RandomTD.Core
         {
             s.autoSummon = !s.autoSummon;
             s.autoSummonTimer = 0;
-            s.AddLog($"자동 소환 {(s.autoSummon ? "ON" : "OFF")}");
+            s.AddLog($"Auto summon {(s.autoSummon ? "ON" : "OFF")}");
         }
 
         public static void TogglePause(GameState s)
         {
             if (s.gameOver) return;
             s.paused = !s.paused;
-            s.AddLog(s.paused ? "일시정지" : "재개");
+            s.AddLog(s.paused ? "Paused" : "Resumed");
         }
 
         public static void EndGame(GameState s, bool win)
         {
             s.gameOver = true;
             s.phase = "ended";
-            s.victoryText = win ? "승리!" : "패배";
-            s.AddLog(win ? "모든 웨이브를 돌파했습니다!" : "방어선이 무너졌습니다.");
+            s.victoryText = win ? "Victory!" : "Defeat";
+            s.AddLog(win ? "All waves cleared!" : "Defense line broken!");
         }
 
         public static GameState InitializeGame(string difficulty = "normal")
@@ -665,15 +665,15 @@ namespace RandomTD.Core
                 SummonRandomUnit(s, true, false, true, true);
             s.selectedIndex = null;
             RecalcAuras(s);
-            s.AddLog("새 게임 시작! 기본 유닛 5명이 배치되었습니다.");
+            s.AddLog("Game started! 5 starter units deployed.");
             return s;
         }
 
         public static string GetPhaseText(GameState s)
         {
-            if (s.phase == "prepare") return $"다음 웨이브까지 {Mathf.CeilToInt(s.countdown)}초";
-            if (s.phase == "battle") return $"웨이브 {s.wave} 진행 중 · 남은 적 {s.spawnQueue.Count + s.enemies.Count}";
-            return string.IsNullOrEmpty(s.victoryText) ? "종료" : s.victoryText;
+            if (s.phase == "prepare") return $"Next wave in {Mathf.CeilToInt(s.countdown)}s";
+            if (s.phase == "battle") return $"Wave {s.wave} · {s.spawnQueue.Count + s.enemies.Count} enemies left";
+            return string.IsNullOrEmpty(s.victoryText) ? "Ended" : s.victoryText;
         }
 
         public static GameSnapshot SnapshotGame(GameState s)

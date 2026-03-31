@@ -25,11 +25,11 @@ namespace RandomTD.Rendering
         [SerializeField] Transform slotContainer;
         [SerializeField] Transform effectContainer;
 
-        readonly Dictionary<int, EnemyView> _enemyViews = new();
-        readonly Dictionary<int, ProjectileView> _projectileViews = new();
-        readonly List<TowerSlotView> _slotViews = new();
-        readonly List<FloatingTextView> _activeFloats = new();
-        readonly HashSet<int> _processedFloatIds = new();
+        readonly Dictionary<int, EnemyView> _enemyViews = new Dictionary<int, EnemyView>();
+        readonly Dictionary<int, ProjectileView> _projectileViews = new Dictionary<int, ProjectileView>();
+        readonly List<TowerSlotView> _slotViews = new List<TowerSlotView>();
+        readonly List<FloatingTextView> _activeFloats = new List<FloatingTextView>();
+        readonly HashSet<int> _processedFloatIds = new HashSet<int>();
 
         // World coordinate mapping: game coords (780x580) → Unity world coords
         const float SCALE = 0.02f; // 1 game unit = 0.02 Unity units (adjust as needed)
@@ -49,8 +49,145 @@ namespace RandomTD.Rendering
 
         void Awake()
         {
+            EnsureContainers();
+            EnsurePrefabs();
             InitializeSlots();
             DrawPath();
+        }
+
+        void EnsureContainers()
+        {
+            if (enemyContainer == null)      enemyContainer      = MakeContainer("Enemies");
+            if (projectileContainer == null) projectileContainer = MakeContainer("Projectiles");
+            if (slotContainer == null)       slotContainer       = MakeContainer("Slots");
+            if (effectContainer == null)     effectContainer     = MakeContainer("Effects");
+
+            if (pathLineRenderer == null)
+            {
+                var pathGo = new GameObject("PathLine");
+                pathGo.transform.SetParent(transform);
+                pathLineRenderer = pathGo.AddComponent<LineRenderer>();
+                pathLineRenderer.material = new Material(Shader.Find("Sprites/Default"));
+            }
+        }
+
+        Transform MakeContainer(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform);
+            return go.transform;
+        }
+
+        void EnsurePrefabs()
+        {
+            if (towerSlotPrefab == null)   towerSlotPrefab   = BuildSlotPrefab();
+            if (enemyPrefab == null)       enemyPrefab       = BuildEnemyPrefab();
+            if (projectilePrefab == null)  projectilePrefab  = BuildProjectilePrefab();
+            if (floatingTextPrefab == null) floatingTextPrefab = BuildFloatingTextPrefab();
+        }
+
+        static Sprite MakeCircle()
+        {
+            var tex = new Texture2D(64, 64);
+            var c = new Vector2(32, 32);
+            for (int x = 0; x < 64; x++)
+                for (int y = 0; y < 64; y++)
+                    tex.SetPixel(x, y, Vector2.Distance(new Vector2(x, y), c) < 30 ? Color.white : Color.clear);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 64);
+        }
+
+        static Sprite MakeSquare()
+        {
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            for (int x = 0; x < 4; x++)
+                for (int y = 0; y < 4; y++)
+                    tex.SetPixel(x, y, Color.white);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+        }
+
+        static GameObject BuildEnemyPrefab()
+        {
+            var root = new GameObject("EnemyPrefab");
+            var body = new GameObject("Body");
+            body.transform.SetParent(root.transform);
+            var sr = body.AddComponent<SpriteRenderer>();
+            sr.sprite = MakeCircle(); sr.sortingOrder = 5;
+            var shadow = new GameObject("Shadow");
+            shadow.transform.SetParent(root.transform);
+            var shadowSr = shadow.AddComponent<SpriteRenderer>();
+            shadowSr.sprite = MakeCircle(); shadowSr.sortingOrder = 4;
+            var hpBg = new GameObject("HpBarBg");
+            hpBg.transform.SetParent(root.transform);
+            var hpBgSr = hpBg.AddComponent<SpriteRenderer>();
+            hpBgSr.sprite = MakeSquare(); hpBgSr.color = new Color(0, 0, 0, 0.6f); hpBgSr.sortingOrder = 6;
+            hpBg.transform.localScale = new Vector3(0.7f, 0.08f, 1f);
+            hpBg.transform.localPosition = new Vector3(0, 0.4f, 0);
+            var hpFill = new GameObject("HpBarFill");
+            hpFill.transform.SetParent(hpBg.transform);
+            var hpFillSr = hpFill.AddComponent<SpriteRenderer>();
+            hpFillSr.sprite = MakeSquare(); hpFillSr.color = Color.green; hpFillSr.sortingOrder = 7;
+            root.AddComponent<EnemyView>();
+            root.SetActive(false);
+            return root;
+        }
+
+        static GameObject BuildProjectilePrefab()
+        {
+            var root = new GameObject("ProjectilePrefab");
+            var body = new GameObject("Body");
+            body.transform.SetParent(root.transform);
+            var sr = body.AddComponent<SpriteRenderer>();
+            sr.sprite = MakeCircle(); sr.sortingOrder = 8;
+            var glow = new GameObject("Glow");
+            glow.transform.SetParent(root.transform);
+            var glowSr = glow.AddComponent<SpriteRenderer>();
+            glowSr.sprite = MakeCircle(); glowSr.sortingOrder = 7;
+            root.AddComponent<ProjectileView>();
+            root.SetActive(false);
+            return root;
+        }
+
+        static GameObject BuildSlotPrefab()
+        {
+            var root = new GameObject("TowerSlotPrefab");
+            var platform = new GameObject("Platform");
+            platform.transform.SetParent(root.transform);
+            var sr = platform.AddComponent<SpriteRenderer>();
+            sr.sprite = MakeSquare(); sr.sortingOrder = 2;
+            var selGlow = new GameObject("SelectionGlow");
+            selGlow.transform.SetParent(root.transform);
+            selGlow.AddComponent<SpriteRenderer>().sprite = MakeSquare();
+            var rangeRing = new GameObject("RangeRing");
+            rangeRing.transform.SetParent(root.transform);
+            rangeRing.AddComponent<SpriteRenderer>().sprite = MakeCircle();
+            var nameGo = new GameObject("Name");
+            nameGo.transform.SetParent(root.transform);
+            var nameTmp = nameGo.AddComponent<TMPro.TextMeshPro>();
+            nameTmp.fontSize = 2; nameTmp.alignment = TMPro.TextAlignmentOptions.Center; nameTmp.sortingOrder = 10;
+            var levelGo = new GameObject("Level");
+            levelGo.transform.SetParent(root.transform);
+            var lvTmp = levelGo.AddComponent<TMPro.TextMeshPro>();
+            lvTmp.fontSize = 1.5f; lvTmp.alignment = TMPro.TextAlignmentOptions.Center; lvTmp.sortingOrder = 10;
+            var emptyGo = new GameObject("Empty");
+            emptyGo.transform.SetParent(root.transform);
+            var emptyTmp = emptyGo.AddComponent<TMPro.TextMeshPro>();
+            emptyTmp.text = "+"; emptyTmp.fontSize = 3; emptyTmp.alignment = TMPro.TextAlignmentOptions.Center; emptyTmp.sortingOrder = 10;
+            root.AddComponent<BoxCollider2D>().size = new Vector2(1.2f, 1.2f);
+            root.AddComponent<TowerSlotView>();
+            root.SetActive(false);
+            return root;
+        }
+
+        static GameObject BuildFloatingTextPrefab()
+        {
+            var root = new GameObject("FloatingTextPrefab");
+            var tmp = root.AddComponent<TMPro.TextMeshPro>();
+            tmp.fontSize = 3; tmp.alignment = TMPro.TextAlignmentOptions.Center; tmp.sortingOrder = 100;
+            root.AddComponent<FloatingTextView>();
+            root.SetActive(false);
+            return root;
         }
 
         void InitializeSlots()
@@ -59,6 +196,7 @@ namespace RandomTD.Rendering
             {
                 var pos = GameData.SLOT_POSITIONS[i];
                 var go = Instantiate(towerSlotPrefab, slotContainer);
+                go.SetActive(true);
                 go.transform.position = GameToWorld(pos.x, pos.y);
                 var view = go.GetComponent<TowerSlotView>();
                 if (view != null)
@@ -112,6 +250,7 @@ namespace RandomTD.Rendering
                 if (!_enemyViews.TryGetValue(e.uid, out var view))
                 {
                     var go = Instantiate(enemyPrefab, enemyContainer);
+                    go.SetActive(true);
                     view = go.GetComponent<EnemyView>();
                     view.Initialize(e);
                     _enemyViews[e.uid] = view;
@@ -141,6 +280,7 @@ namespace RandomTD.Rendering
                 if (!_projectileViews.TryGetValue(p.id, out var view))
                 {
                     var go = Instantiate(projectilePrefab, projectileContainer);
+                    go.SetActive(true);
                     view = go.GetComponent<ProjectileView>();
                     view.Initialize(p);
                     _projectileViews[p.id] = view;
@@ -169,6 +309,7 @@ namespace RandomTD.Rendering
                 _processedFloatIds.Add(f.id);
                 if (floatingTextPrefab == null) continue;
                 var go = Instantiate(floatingTextPrefab, effectContainer);
+                go.SetActive(true);
                 var ftv = go.GetComponent<FloatingTextView>();
                 if (ftv != null)
                 {
@@ -186,7 +327,13 @@ namespace RandomTD.Rendering
                 }
             }
 
-            if (_processedFloatIds.Count > 500) _processedFloatIds.Clear();
+            // 스냅샷에 없는 ID는 만료된 것이므로 제거 (500개 초과 시 안전하게 정리)
+            if (_processedFloatIds.Count > 500)
+            {
+                var activeIds = new HashSet<int>();
+                foreach (var f in snap.floats) activeIds.Add(f.id);
+                _processedFloatIds.IntersectWith(activeIds);
+            }
         }
 
         // ─── Chain Lightning ─────────────────────────────────────────────────────

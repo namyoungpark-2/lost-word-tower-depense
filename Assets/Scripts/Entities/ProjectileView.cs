@@ -15,6 +15,20 @@ namespace RandomTD.Entities
         int _id;
         string _projType;
 
+        void Awake()
+        {
+            if (mainRenderer == null)
+            {
+                var body = transform.Find("Body");
+                if (body != null) mainRenderer = body.GetComponent<SpriteRenderer>();
+            }
+            if (glowRenderer == null)
+            {
+                var glow = transform.Find("Glow");
+                if (glow != null) glowRenderer = glow.GetComponent<SpriteRenderer>();
+            }
+        }
+
         public void Initialize(ProjectileInstance p)
         {
             _id = p.id;

@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: d8a544cecad7544ac8b65b8db9ff921c
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Clips/enemyHurt.anim
+  uploadId: 156911

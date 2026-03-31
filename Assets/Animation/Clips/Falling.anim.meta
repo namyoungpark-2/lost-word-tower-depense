@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 44bd4321dc3584aacb8ad94265dd52cb
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Clips/Falling.anim
+  uploadId: 156911

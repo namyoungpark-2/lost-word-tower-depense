@@ -16,7 +16,7 @@ namespace RandomTD.Rendering
         [SerializeField] ParticleSystem explosionParticle;
         [SerializeField] Transform effectContainer;
 
-        readonly List<LineRenderer> _chainLinePool = new();
+        readonly List<LineRenderer> _chainLinePool = new List<LineRenderer>();
         int _chainLineUsed;
 
         void Start()
@@ -68,7 +68,7 @@ namespace RandomTD.Rendering
             if (impacts == null) return;
             foreach (var imp in impacts)
             {
-                if (imp.lottieEffect && imp.type is "kill" or "bossKill" && imp.ttl >= imp.maxTtl - 0.02f)
+                if (imp.lottieEffect && (imp.type == "kill" || imp.type == "bossKill") && imp.ttl >= imp.maxTtl - 0.02f)
                 {
                     SpawnExplosion(imp);
                 }

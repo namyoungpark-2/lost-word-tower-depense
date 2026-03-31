@@ -25,6 +25,42 @@ namespace RandomTD.Entities
         int _slotIndex;
         bool _hasTower;
 
+        void Awake()
+        {
+            if (platformRenderer == null) platformRenderer = FindChild<SpriteRenderer>("Platform");
+            if (selectionGlow == null) selectionGlow = FindChild<SpriteRenderer>("SelectionGlow");
+            if (rangeRing == null) rangeRing = FindChild<SpriteRenderer>("RangeRing");
+            if (nameLabel == null) nameLabel = FindChild<TMPro.TextMeshPro>("Name");
+            if (levelLabel == null) levelLabel = FindChild<TMPro.TextMeshPro>("Level");
+            if (emptyLabel == null) emptyLabel = FindChild<TMPro.TextMeshPro>("Empty");
+            if (clickCollider == null) clickCollider = GetComponent<BoxCollider2D>();
+
+            // Create icon renderer if not present
+            if (iconRenderer == null)
+            {
+                var iconT = transform.Find("Icon");
+                if (iconT != null)
+                {
+                    iconRenderer = iconT.GetComponent<SpriteRenderer>();
+                }
+                else
+                {
+                    var iconGo = new GameObject("Icon");
+                    iconGo.transform.SetParent(transform);
+                    iconGo.transform.localPosition = new Vector3(0, 0.05f, 0);
+                    iconRenderer = iconGo.AddComponent<SpriteRenderer>();
+                    iconRenderer.sortingOrder = 4;
+                    iconGo.SetActive(false);
+                }
+            }
+        }
+
+        T FindChild<T>(string childName) where T : Component
+        {
+            var t = transform.Find(childName);
+            return t != null ? t.GetComponent<T>() : null;
+        }
+
         public void Initialize(int index)
         {
             _slotIndex = index;
@@ -36,14 +72,36 @@ namespace RandomTD.Entities
                 platformRenderer.color = new Color(0.04f, 0.08f, 0.13f, 0.5f);
             }
 
-            if (selectionGlow) selectionGlow.gameObject.SetActive(false);
+            if (selectionGlow)
+            {
+                selectionGlow.gameObject.SetActive(false);
+                selectionGlow.transform.localScale = new Vector3(platformSize * 1.15f, platformSize * 1.15f, 1f);
+            }
             if (rangeRing) rangeRing.gameObject.SetActive(false);
             if (attackFlash) attackFlash.gameObject.SetActive(false);
 
+            // Position labels so they don't overlap
+            if (nameLabel)
+            {
+                nameLabel.transform.localPosition = new Vector3(0, 0.15f, 0);
+                nameLabel.rectTransform.sizeDelta = new Vector2(2f, 0.4f);
+                nameLabel.enableAutoSizing = true;
+                nameLabel.fontSizeMin = 0.5f;
+                nameLabel.fontSizeMax = 2f;
+            }
+            if (levelLabel)
+            {
+                levelLabel.transform.localPosition = new Vector3(0, -0.25f, 0);
+                levelLabel.rectTransform.sizeDelta = new Vector2(2f, 0.3f);
+                levelLabel.enableAutoSizing = true;
+                levelLabel.fontSizeMin = 0.5f;
+                levelLabel.fontSizeMax = 1.5f;
+            }
             if (emptyLabel)
             {
                 emptyLabel.text = "+";
                 emptyLabel.color = new Color(0.12f, 0.22f, 0.35f, 0.6f);
+                emptyLabel.transform.localPosition = Vector3.zero;
             }
 
             if (clickCollider)
@@ -77,9 +135,9 @@ namespace RandomTD.Entities
                 return;
             }
 
-            var def = GameData.UNIT_DEFS.GetValueOrDefault(tower.id);
+            var def = GameData.DictGet(GameData.UNIT_DEFS, tower.id);
             if (def == null) return;
-            var gradeInfo = GameData.GRADES.GetValueOrDefault(def.grade);
+            var gradeInfo = GameData.DictGet(GameData.GRADES, def.grade);
             if (gradeInfo == null) return;
 
             // Platform
@@ -88,6 +146,25 @@ namespace RandomTD.Entities
                 platformRenderer.color = selected
                     ? new Color(0.1f, 0.07f, 0f, 1f)
                     : new Color(gradeInfo.bgColor.r, gradeInfo.bgColor.g, gradeInfo.bgColor.b, 1f);
+            }
+
+            // Character sprite from sprite sheet
+            if (iconRenderer)
+            {
+                var unitSprite = SpriteManager.GetUnitSprite(tower.id);
+                if (unitSprite != null)
+                {
+                    iconRenderer.gameObject.SetActive(true);
+                    iconRenderer.sprite = unitSprite;
+                    iconRenderer.color = Color.white;
+                    float spriteScale = BattlefieldRenderer.GameToWorldScale(50f) /
+                        Mathf.Max(unitSprite.bounds.size.x, unitSprite.bounds.size.y);
+                    iconRenderer.transform.localScale = Vector3.one * spriteScale;
+                }
+                else
+                {
+                    iconRenderer.gameObject.SetActive(false);
+                }
             }
 
             // Selection glow

@@ -116,7 +116,99 @@ namespace RandomTD.UI
 
         void Awake()
         {
+            AutoBind();
+        }
+
+        void Start()
+        {
             SetupButtons();
+        }
+
+        // ─── Auto-bind: 이름으로 UI 요소를 자동 연결 ────────────────────────────
+        void AutoBind()
+        {
+            Transform root = transform.parent != null ? transform.parent : transform;
+
+            // Screen roots
+            titleScreen   = FindGO(root, "TitleScreen");
+            gameScreen    = FindGO(root, "GameScreen");
+            gameOverModal = FindGO(root, "GameOverModal");
+            pauseOverlay  = FindGO(root, "PauseOverlay");
+
+            // Title buttons
+            normalBtn = FindComp<Button>(root, "NormalBtn");
+            hardBtn   = FindComp<Button>(root, "HardBtn");
+            hellBtn   = FindComp<Button>(root, "HellBtn");
+
+            // Header
+            waveText    = FindComp<TextMeshProUGUI>(root, "WaveText");
+            goldText    = FindComp<TextMeshProUGUI>(root, "GoldText");
+            lifeText    = FindComp<TextMeshProUGUI>(root, "LifeText");
+            killsText   = FindComp<TextMeshProUGUI>(root, "KillsText");
+            timeText    = FindComp<TextMeshProUGUI>(root, "TimeText");
+            phaseText   = FindComp<TextMeshProUGUI>(root, "PhaseText");
+
+            // Action bar buttons
+            summonBtn       = FindComp<Button>(root, "SummonBtn");
+            upgradeProbBtn  = FindComp<Button>(root, "UpgradeProbBtn");
+            autoSummonBtn   = FindComp<Button>(root, "AutoSummonBtn");
+            levelUpBtn      = FindComp<Button>(root, "LevelUpBtn");
+            sellBtn         = FindComp<Button>(root, "SellBtn");
+            pauseBtn        = FindComp<Button>(root, "PauseBtn");
+            restartBtn      = FindComp<Button>(root, "RestartBtn");
+            skipWaveBtn     = FindComp<Button>(root, "SkipWaveBtn");
+            speed1xBtn      = FindComp<Button>(root, "Speed1x");
+            speed2xBtn      = FindComp<Button>(root, "Speed2x");
+            speed3xBtn      = FindComp<Button>(root, "Speed3x");
+
+            // Action bar button texts (Text child)
+            summonBtnText      = FindChildText(root, "SummonBtn");
+            upgradeProbBtnText = FindChildText(root, "UpgradeProbBtn");
+            autoSummonBtnText  = FindChildText(root, "AutoSummonBtn");
+            levelUpBtnText     = FindChildText(root, "LevelUpBtn");
+            pauseBtnText       = FindChildText(root, "PauseBtn");
+
+            // Game over modal
+            restartModalBtn = FindComp<Button>(root, "RestartModalBtn");
+            titleModalBtn   = FindComp<Button>(root, "TitleModalBtn");
+            gameOverTitle   = FindComp<TextMeshProUGUI>(root, "GameOverTitle");
+
+            // Log entries
+            var logPanel = FindGO(root, "LogPanel");
+            if (logPanel != null)
+            {
+                var entries = logPanel.GetComponentsInChildren<TextMeshProUGUI>(true);
+                logEntries = entries;
+            }
+
+            Debug.Log("[UIManager] AutoBind complete");
+        }
+
+        static GameObject FindGO(Transform root, string name)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.gameObject.name == name) return t.gameObject;
+            return null;
+        }
+
+        static T FindComp<T>(Transform root, string name) where T : Component
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.gameObject.name == name) return t.GetComponent<T>();
+            return null;
+        }
+
+        static TextMeshProUGUI FindChildText(Transform root, string buttonName)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.gameObject.name == buttonName)
+                {
+                    var txt = t.GetComponentInChildren<TextMeshProUGUI>(true);
+                    if (txt != null) return txt;
+                }
+            }
+            return null;
         }
 
         void SetupButtons()
@@ -145,16 +237,20 @@ namespace RandomTD.UI
         // ─── Screen Transitions ──────────────────────────────────────────────────
         public void ShowTitleScreen()
         {
-            if (titleScreen) titleScreen.SetActive(true);
-            if (gameScreen) gameScreen.SetActive(false);
+            Debug.Log("[UIManager] ShowTitleScreen");
+            if (titleScreen) titleScreen.SetActive(true); else Debug.LogWarning("[UIManager] titleScreen is null");
+            if (gameScreen) gameScreen.SetActive(false); else Debug.LogWarning("[UIManager] gameScreen is null");
             if (gameOverModal) gameOverModal.SetActive(false);
+            if (pauseOverlay) pauseOverlay.SetActive(false);
         }
 
         public void ShowGameScreen()
         {
-            if (titleScreen) titleScreen.SetActive(false);
-            if (gameScreen) gameScreen.SetActive(true);
+            Debug.Log("[UIManager] ShowGameScreen");
+            if (titleScreen) titleScreen.SetActive(false); else Debug.LogWarning("[UIManager] titleScreen is null");
+            if (gameScreen) gameScreen.SetActive(true); else Debug.LogWarning("[UIManager] gameScreen is null");
             if (gameOverModal) gameOverModal.SetActive(false);
+            if (pauseOverlay) pauseOverlay.SetActive(false);
         }
 
         void HideGameOverModal()
@@ -193,7 +289,7 @@ namespace RandomTD.UI
             if (bossWarningText)
             {
                 bossWarningText.gameObject.SetActive(snap.bossWarning);
-                if (snap.bossWarning) bossWarningText.text = "⚠️ 보스 접근 중!";
+                if (snap.bossWarning) bossWarningText.text = "!! Boss Incoming !!";
             }
 
             if (difficultyLabel && GameData.DIFFICULTIES.TryGetValue(snap.difficulty, out var diff))
@@ -212,17 +308,18 @@ namespace RandomTD.UI
         {
             bool canSummon = snap.gold >= GameData.SUMMON_COST;
             if (summonBtn) summonBtn.interactable = canSummon;
-            if (summonBtnText) summonBtnText.text = $"소환 {GameData.SUMMON_COST}G";
+            if (summonBtnText) summonBtnText.text = $"Summon {GameData.SUMMON_COST}G";
 
             int nextProb = snap.summonProbLevel + 1;
             bool probMaxed = nextProb >= GameData.SUMMON_PROB_TABLE.Length;
             if (upgradeProbBtn) upgradeProbBtn.interactable = !probMaxed && snap.gold >= (probMaxed ? 0 : GameData.SUMMON_PROB_TABLE[nextProb].cost);
-            if (upgradeProbBtnText) upgradeProbBtnText.text = probMaxed ? "확률 MAX" : $"확률↑ {GameData.SUMMON_PROB_TABLE[nextProb].cost}G";
+            if (upgradeProbBtnText) upgradeProbBtnText.text = probMaxed ? "Prob MAX" : $"Prob+ {GameData.SUMMON_PROB_TABLE[nextProb].cost}G";
 
-            if (autoSummonBtnText) autoSummonBtnText.text = snap.autoSummon ? "자동ON" : "자동OFF";
-            if (pauseBtnText) pauseBtnText.text = snap.paused ? "재개" : "정지";
+            if (autoSummonBtnText) autoSummonBtnText.text = snap.autoSummon ? "Auto ON" : "Auto OFF";
+            if (pauseBtnText) pauseBtnText.text = snap.paused ? "Resume" : "Pause";
 
-            var selTower = snap.selectedIndex.HasValue ? snap.slots[snap.selectedIndex.Value] : null;
+            var selTower = snap.selectedIndex.HasValue && snap.selectedIndex.Value < snap.slots.Length
+                ? snap.slots[snap.selectedIndex.Value] : null;
             bool canLvUp = selTower != null && selTower.level < GameData.MAX_UNIT_LEVEL;
             int lvCost = canLvUp ? GameData.LEVEL_UP_COSTS[selTower.level] : 0;
             if (levelUpBtn)
@@ -230,7 +327,7 @@ namespace RandomTD.UI
                 levelUpBtn.gameObject.SetActive(canLvUp);
                 levelUpBtn.interactable = canLvUp && snap.gold >= lvCost;
             }
-            if (levelUpBtnText && canLvUp) levelUpBtnText.text = $"강화 {lvCost}G";
+            if (levelUpBtnText && canLvUp) levelUpBtnText.text = $"Enhance {lvCost}G";
             if (sellBtn) sellBtn.interactable = snap.selectedIndex.HasValue;
             if (skipWaveBtn) skipWaveBtn.gameObject.SetActive(snap.phase == "prepare");
 
@@ -278,7 +375,7 @@ namespace RandomTD.UI
         void UpdateSelectedUnitCard(GameSnapshot snap)
         {
             var idx = snap.selectedIndex;
-            var tower = idx.HasValue ? snap.slots[idx.Value] : null;
+            var tower = idx.HasValue && idx.Value < snap.slots.Length ? snap.slots[idx.Value] : null;
 
             bool hasTower = tower != null;
             if (unitCardPanel) unitCardPanel.SetActive(hasTower);
@@ -287,7 +384,7 @@ namespace RandomTD.UI
             if (!hasTower) return;
 
             if (!GameData.UNIT_DEFS.TryGetValue(tower.id, out var def)) return;
-            var gradeInfo = GameData.GRADES.GetValueOrDefault(def.grade);
+            var gradeInfo = GameData.DictGet(GameData.GRADES, def.grade);
             if (gradeInfo == null) return;
 
             var buff = (snap.buffs != null && idx.Value < snap.buffs.Length) ? snap.buffs[idx.Value] : new BuffData(1, 1);
@@ -313,12 +410,12 @@ namespace RandomTD.UI
             {
                 if (canMerge)
                 {
-                    mergeInfoText.text = $"✦ 합성 가능! ({sameCount}개 보유)";
+                    mergeInfoText.text = $"Merge Ready! ({sameCount} owned)";
                     mergeInfoText.color = new Color(1f, 0.8f, 0.27f);
                 }
                 else if (sameCount >= 2 && def.grade != "mythic")
                 {
-                    mergeInfoText.text = $"합성까지 {3 - sameCount}개 더 필요";
+                    mergeInfoText.text = $"Need {3 - sameCount} more to merge";
                     mergeInfoText.color = new Color(0.42f, 0.48f, 0.54f);
                 }
                 else
@@ -331,12 +428,12 @@ namespace RandomTD.UI
             if (specialsText)
             {
                 var specials = new System.Text.StringBuilder();
-                if (def.splashRadius > 0) specials.Append($"💥 광역(반경{def.splashRadius})  ");
-                if (def.slowPct > 0) specials.Append($"❄️ 둔화({Mathf.Round(def.slowPct * 100)}%)  ");
-                if (def.chainCount > 0) specials.Append($"⚡ 연쇄({def.chainCount}회)  ");
-                if (def.critChance > 0) specials.Append($"🎯 크리({Mathf.Round(def.critChance * 100)}%)  ");
-                if (def.aura != null) specials.Append($"🌟 오라(범위{def.aura.range})  ");
-                if (def.multishot > 0) specials.Append($"🔀 다중({def.multishot + 1}발)  ");
+                if (def.splashRadius > 0) specials.Append($"Splash(r{def.splashRadius})  ");
+                if (def.slowPct > 0) specials.Append($"Slow({Mathf.Round(def.slowPct * 100)}%)  ");
+                if (def.chainCount > 0) specials.Append($"Chain({def.chainCount}x)  ");
+                if (def.critChance > 0) specials.Append($"Crit({Mathf.Round(def.critChance * 100)}%)  ");
+                if (def.aura != null) specials.Append($"Aura(r{def.aura.range})  ");
+                if (def.multishot > 0) specials.Append($"Multi({def.multishot + 1})  ");
                 specialsText.text = specials.ToString();
             }
             if (specialsContainer) specialsContainer.SetActive(
@@ -349,7 +446,7 @@ namespace RandomTD.UI
         {
             bool show = snap.comboCount >= 5;
             if (comboBadge) comboBadge.SetActive(show);
-            if (show && comboText) comboText.text = $"🔥 {snap.comboCount} COMBO";
+            if (show && comboText) comboText.text = $"x{snap.comboCount} COMBO";
         }
 
         // ─── Speed ───────────────────────────────────────────────────────────────
@@ -357,7 +454,7 @@ namespace RandomTD.UI
         {
             bool show = snap.speedMultiplier > 1;
             if (speedBadge) speedBadge.SetActive(show);
-            if (show && speedText) speedText.text = $"⚡ {snap.speedMultiplier}x";
+            if (show && speedText) speedText.text = $"{snap.speedMultiplier}x SPEED";
         }
 
         // ─── Log ─────────────────────────────────────────────────────────────────
@@ -392,18 +489,18 @@ namespace RandomTD.UI
             if (!snap.gameOver) { if (gameOverModal) gameOverModal.SetActive(false); return; }
             if (gameOverModal) gameOverModal.SetActive(true);
 
-            bool isWin = snap.victoryText == "승리!";
-            if (gameOverTitle) { gameOverTitle.text = isWin ? "🏆 승리!" : "💀 패배"; gameOverTitle.color = isWin ? new Color(0.96f, 0.77f, 0.19f) : new Color(0.94f, 0.31f, 0.31f); }
+            bool isWin = snap.victoryText == "Victory!";
+            if (gameOverTitle) { gameOverTitle.text = isWin ? "Victory!" : "Defeat"; gameOverTitle.color = isWin ? new Color(0.96f, 0.77f, 0.19f) : new Color(0.94f, 0.31f, 0.31f); }
             if (gameOverAccent) gameOverAccent.color = isWin ? new Color(0.2f, 0.8f, 0.4f) : new Color(0.8f, 0.2f, 0.27f);
             if (gameOverWave) gameOverWave.text = $"{snap.wave}/{snap.maxWave}";
-            if (gameOverKills) gameOverKills.text = $"{snap.kills}마리";
+            if (gameOverKills) gameOverKills.text = $"{snap.kills}";
             if (gameOverGold) gameOverGold.text = $"{snap.gold}G";
             if (gameOverCombo) gameOverCombo.text = $"{snap.bestCombo}";
             if (gameOverTime) gameOverTime.text = FormatTime(snap.elapsedTime);
             if (gameOverDamage) gameOverDamage.text = $"{(snap.totalDamage / 1000f):F1}K";
-            if (gameOverMerges) gameOverMerges.text = $"{snap.totalMerges}회";
-            if (gameOverSummons) gameOverSummons.text = $"{snap.totalSummons}회";
-            if (gameOverDiscovered) gameOverDiscovered.text = $"{snap.discovered?.Length ?? 0}종";
+            if (gameOverMerges) gameOverMerges.text = $"{snap.totalMerges}";
+            if (gameOverSummons) gameOverSummons.text = $"{snap.totalSummons}";
+            if (gameOverDiscovered) gameOverDiscovered.text = $"{snap.discovered?.Length ?? 0}";
         }
 
         // ─── Utility ─────────────────────────────────────────────────────────────

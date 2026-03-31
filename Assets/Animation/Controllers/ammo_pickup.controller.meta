@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 07d40edf1e880482c844954892ef8780
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Controllers/ammo_pickup.controller
+  uploadId: 156911

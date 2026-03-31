@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 54a6ce788f2e04938a8954f0c56f4ea7
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 11228
+  packageName: 2D Platformer
+  packageVersion: 3.1a
+  assetPath: Assets/Animation/Clips/Jump.anim
+  uploadId: 156911

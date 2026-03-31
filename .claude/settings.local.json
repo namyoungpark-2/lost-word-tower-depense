@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd:*)",
+      "Bash(python3 -c \"from PIL import Image; img=Image.open\\(''C:/Users/jarne/ai-game/lost-word-tower-depense/Assets/Sprites/UI/game_spritesheet.png''\\); print\\(f''Size: {img.size}''\\)\")",
+      "Bash(magick identify:*)"
+    ]
+  }
+}

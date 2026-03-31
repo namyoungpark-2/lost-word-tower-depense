@@ -21,6 +21,29 @@ namespace RandomTD.Entities
         int _uid;
         bool _isBoss;
 
+        void Awake()
+        {
+            if (bodyRenderer == null) bodyRenderer = FindChild<SpriteRenderer>("Body");
+            if (shadowRenderer == null) shadowRenderer = FindChild<SpriteRenderer>("Shadow");
+            var hpBg = transform.Find("HpBarBg");
+            if (hpBg != null)
+            {
+                if (hpBarBg == null) hpBarBg = hpBg.GetComponent<SpriteRenderer>();
+                var fill = hpBg.Find("HpBarFill");
+                if (fill != null)
+                {
+                    if (hpBarFill == null) hpBarFill = fill;
+                    if (hpBarFillRenderer == null) hpBarFillRenderer = fill.GetComponent<SpriteRenderer>();
+                }
+            }
+        }
+
+        T FindChild<T>(string childName) where T : Component
+        {
+            var t = transform.Find(childName);
+            return t != null ? t.GetComponent<T>() : null;
+        }
+
         public void Initialize(EnemyInstance e)
         {
             _uid = e.uid;
@@ -29,9 +52,24 @@ namespace RandomTD.Entities
 
             if (bodyRenderer)
             {
-                bodyRenderer.color = e.color;
-                float worldRadius = BattlefieldRenderer.GameToWorldScale(e.radius * 2f);
-                bodyRenderer.transform.localScale = Vector3.one * worldRadius;
+                // Try to use sprite sheet enemy sprite
+                var enemySprite = Data.SpriteManager.GetEnemySprite();
+                if (enemySprite != null)
+                {
+                    bodyRenderer.sprite = enemySprite;
+                    bodyRenderer.color = Color.white;
+                    float targetSize = BattlefieldRenderer.GameToWorldScale(e.radius * 2f);
+                    float spriteMax = Mathf.Max(enemySprite.bounds.size.x, enemySprite.bounds.size.y);
+                    float scale = targetSize / spriteMax;
+                    bodyRenderer.transform.localScale = Vector3.one * scale;
+                    if (e.boss) bodyRenderer.transform.localScale *= 1.5f;
+                }
+                else
+                {
+                    bodyRenderer.color = e.color;
+                    float worldRadius = BattlefieldRenderer.GameToWorldScale(e.radius * 2f);
+                    bodyRenderer.transform.localScale = Vector3.one * worldRadius;
+                }
             }
 
             if (shadowRenderer)
@@ -72,7 +110,11 @@ namespace RandomTD.Entities
 
             if (bodyRenderer)
             {
-                bodyRenderer.color = e.hitFlash > 0 ? Color.white : _baseColor;
+                bool hasCustomSprite = Data.SpriteManager.GetEnemySprite() != null;
+                if (hasCustomSprite)
+                    bodyRenderer.color = e.hitFlash > 0 ? Color.red : Color.white;
+                else
+                    bodyRenderer.color = e.hitFlash > 0 ? Color.white : _baseColor;
             }
 
             // HP bar
